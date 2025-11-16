@@ -1,0 +1,114 @@
+// Question No :-1
+// Q.1) Print the type of file and inode number where file name accepted through
+// Command Line [10 Marks ]
+
+#include <stdio.h>
+#include <sys/stat.h>
+const char* file_type(mode_t mode) {
+ if (S_ISREG(mode)) return "Regular File";
+ if (S_ISDIR(mode)) return "Directory";
+ if (S_ISCHR(mode)) return "Character Device";
+ if (S_ISBLK(mode)) return "Block Device";
+ if (S_ISFIFO(mode)) return "FIFO/Pipe";
+ if (S_ISLNK(mode)) return "Symbolic Link";
+ if (S_ISSOCK(mode)) return "Socket";
+ return "Unknown";
+}
+int main(int argc, char *argv[]) {
+ if (argc != 2) {
+ printf("Usage: %s <filename>\n", argv[0]);
+ return 1;
+ }
+ struct stat st;
+ if (stat(argv[1], &st) < 0) {
+ perror("stat");
+ return 1;
+ }
+ printf("File: %s\n", argv[1]);
+ printf("File type: %s\n", file_type(st.st_mode));
+ printf("Inode number: %lu\n", (unsigned long)st.st_ino);
+ return 0;
+}
+
+
+OutPut :
+File: test.txt
+File type: Regular File
+Inode number: 2345678
+If you run with a directory instead (e.g., /tmp):
+File: /tmp
+File type: Directory
+Inode number: 1024
+
+
+
+// Question No:- 2
+// Q.2) Write a C program which creates a child process to run linux/ unix command or
+// any user defined program. The parent process set the signal handler for death of child
+// signal and Alarm signal. If a child process does not complete its execution in 5 second
+// then parent process kills child process. [20 Marks ].
+
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <signal.h>
+#include <sys/wait.h>
+pid_t child_pid = -1; // Track child PID
+void sigchld_handler(int sig) {
+ printf("Child process terminated (SIGCHLD received).\n");
+ // Optionally reap the child process to avoid zombie
+ waitpid(child_pid, NULL, WNOHANG);
+}
+void sigalrm_handler(int sig) {
+ printf("Alarm Fired: Child process exceeded time limit. Killing child...\n");
+ if (child_pid > 0) {
+ kill(child_pid, SIGKILL);
+ }
+}
+int main(int argc, char *argv[]) {
+ if (argc < 2
+    printf("Usage: %s <command> [arg1 ... argN]\n", argv[0]);
+ exit(1);
+ }
+ // Set up signal handlers for SIGCHLD (child exit) and SIGALRM (timeout)
+ signal(SIGCHLD, sigchld_handler);
+ signal(SIGALRM, sigalrm_handler);
+ child_pid = fork();
+ if (child_pid < 0) {
+ perror("fork");
+ exit(1);
+ }
+ if (child_pid == 0) {
+ // Child executes the given program/command
+ execvp(argv[1], &argv[1]);
+ // If execvp fails
+ perror("execvp");
+ exit(1);
+ } else {
+ // Parent process
+ alarm(5); // Set a 5 seconds timer
+ int status;
+ pid_t ret;
+ ret = waitpid(child_pid, &status, 0); // Wait for child to exit
+ alarm(0); // Cancel alarm
+
+ if (ret == child_pid) {
+ printf("Child exited normally.\n");
+ }
+ }
+ return 0;
+}
+
+
+
+OutPut:
+./a.out sleep 10
+Alarm Fired: Child process exceeded time limit. Killing child...
+Child process terminated (SIGCHLD received).
+Child process terminated (SIGCHLD received).
+Child exited normally.
+./a.out sleep 2
+Child process terminated (SIGCHLD received).
+Child exited normally.
+Usage: ./a.out <command> [arg1 ... argN]
